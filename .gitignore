@@ -1,0 +1,5 @@
+# raw personal log (not published)
+*.csv
+.ipynb_checkpoints/
+__pycache__/
+.env
