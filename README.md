@@ -2,7 +2,7 @@
 
 Predicting and explaining my productive hours from 144 days of hourly self-tracking (Feb-Jun 2026).
 
-**[Live dashboard](https://github.com/durva7px/Personal-Productivity-Intelligence)** | [Notebook walkthrough](project.ipynb)
+**[Live dashboard](https://durva7px.github.io/Personal-Productivity-Intelligence/)** | [Notebook walkthrough](project.ipynb)
 
 ## Key results
 - Best model (Random Forest): PR-AUC **0.59** (95% CI 0.49-0.70) vs 0.06 base rate; 7.4x lift in the top 10% of hours.

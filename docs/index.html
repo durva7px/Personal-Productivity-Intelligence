@@ -58,9 +58,9 @@ document.getElementById("kpis").innerHTML=[[m.days,"days tracked"],[m.logged_pct
  [best.pr_auc.toFixed(2),"PR-AUC, "+R.champion.name],[best.lift_top10+"×","lift in top-10% of hours"]].map(([a,b])=>`<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join("");
 const bar=(id,labels,data,lab,hi)=>new Chart(id,{type:"bar",data:{labels,datasets:[{label:lab,data,backgroundColor:data.map((v,i)=>hi&&hi(i)?css("--acc"):css("--acc")+"88"),borderRadius:3}]},
  options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:"% of logged hours"}}}}});
-const top=a=>a.indexOf(Math.max(...a));
-bar("c_hour",[...Array(24).keys()].map(h=>String(h).padStart(2,"0")),R.by_hour,"productive %",i=>i==top(R.by_hour));
-bar("c_dow",["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],R.by_dow,"productive %",i=>i==top(R.by_dow));
+const argmax=a=>a.indexOf(Math.max(...a));
+bar("c_hour",[...Array(24).keys()].map(h=>String(h).padStart(2,"0")),R.by_hour,"productive %",i=>i==argmax(R.by_hour));
+bar("c_dow",["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],R.by_dow,"productive %",i=>i==argmax(R.by_dow));
 new Chart("c_week",{type:"line",data:{labels:R.weekly.logged_pct.map((_,i)=>"W"+(i+1)),datasets:[
  {label:"% hours logged",data:R.weekly.logged_pct,borderColor:css("--mute"),tension:.3,pointRadius:2},
  {label:"% productive",data:R.weekly.prod_pct,borderColor:css("--acc"),tension:.3,pointRadius:2}]},
@@ -86,7 +86,7 @@ R.transitions.forEach((row,i)=>{t.fillStyle=css("--mute");t.fillText(i,O+i*S+S/2
  if(v>=10){t.fillStyle=v>35?"#fff":css("--ink");t.fillText(Math.round(v),O+j*S+S/2,O+i*S+S/2)}})});
 t.fillStyle=css("--mute");t.fillText("next hour →",O+6*S,16);t.save();t.translate(12,O+6*S);t.rotate(-Math.PI/2);t.fillText("current hour",0,0);t.restore();
 // findings
-const pk=top(R.by_hour),ph=R.by_hour[pk],cr=R.corr,s0=cr.sleep_vs_same_day_prod,s1=cr.sleep_vs_next_day_prod;
+const pk=argmax(R.by_hour),ph=R.by_hour[pk],cr=R.corr,s0=cr.sleep_vs_same_day_prod,s1=cr.sleep_vs_next_day_prod;
 document.getElementById("find").innerHTML=[
  `<b>Productive time is concentrated mid-day.</b> Peak at ${pk}:00 (${ph}% of logged hours); near zero before 08:00.`,
  `<b>Predictability is mostly momentum.</b> “Persistence” (is the previous hour productive?) already reaches PR-AUC ${R.models.find(r=>r.model.startsWith("Persistence")).pr_auc}; “time since last productive hour” is the dominant feature group, so the model learns that productive blocks last several hours.`,
