@@ -24,17 +24,45 @@ tr.win td{font-weight:600;color:var(--acc)}.scroll{overflow-x:auto}
 canvas{max-width:100%}.cv{position:relative;height:230px}
 ul{margin:6px 0 0;padding-left:18px}li{margin:4px 0}.warn{color:var(--warn)}
 .leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--mute);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.sec{font-size:18px;margin:24px 0 2px}.secsub{color:var(--mute);margin:0 0 12px;font-size:13.5px}
+.grid2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);margin-bottom:14px}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.pie{position:relative;height:220px;margin-top:4px}
+.pleg{list-style:none;padding:0;margin:12px 0 0;font-size:13px}
+.pleg li{display:flex;align-items:center;gap:8px;margin:0;padding:3px 0;border-bottom:1px solid var(--line)}
+.pleg i{width:10px;height:10px;border-radius:2px;flex:none}.pleg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pleg b{font-weight:600;white-space:nowrap}.pleg em{font-style:normal;color:var(--mute);width:42px;text-align:right}
+.tlseg,.tl,.tlax{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px}
+.tlseg{font-size:12.5px;margin-top:8px}.tlseg div{min-width:0;padding:0 4px 4px;border-left:2px solid var(--line);overflow:hidden;white-space:nowrap}
+.tlseg b,.tlseg span{display:block;overflow:hidden;text-overflow:ellipsis}.tlseg span{color:var(--mute);font-size:11.5px}
+.tc{height:36px;border-radius:4px}.tlax{font-size:11px;color:var(--mute);margin-top:3px}
+.mix{position:relative;height:210px;margin-top:4px}@media (min-width:821px){.mix{height:290px}}
+.tip{position:fixed;display:none;pointer-events:none;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px #0003;min-width:180px}
+.tip div{display:flex;align-items:center;gap:6px}.tip i{width:9px;height:9px;border-radius:2px;flex:none}.tip span{margin-left:auto;padding-left:12px;font-weight:600}
+.heatwrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.heatwrap .scroll{flex:1 1 400px;max-width:720px;min-width:0}
+.leg.vert{flex-direction:column;flex-wrap:nowrap;gap:6px;font-size:12.5px;margin-top:0}
 </style></head><body><main>
 <h1>Hourly Productivity Patterns</h1>
 <p class="sub" id="sub"></p>
 <div class="kpis" id="kpis"></div>
+<h2 class="sec">Where does the time go?</h2>
+<p class="secsub">A plain-language view of all 144 days: what the hours went to, and what a typical day looks like.</p>
+<div class="grid2">
+ <div class="card"><h2>Total hours by category</h2><p class="note" id="pnote"></p><div class="pie"><canvas id="c_pie" role="img" aria-label="Pie chart of total logged hours by category"></canvas></div><ul class="pleg" id="pleg"></ul><p class="note" style="margin-top:8px">★ = counted as productive</p></div>
+ <div class="card"><h2>A typical day, hour by hour</h2><p class="note">Each block is one hour, coloured by the activity logged most often at that hour. Hover or tap an hour for the full breakdown.</p>
+  <div class="tlseg" id="tl_seg"></div><div class="tl" id="tl"></div><div class="tlax" id="tl_ax"></div>
+  <h2 style="margin-top:20px">Full mix at each hour</h2><p class="note">Share of logged hours per activity. Colours match the category list.</p><div class="mix"><canvas id="c_mix"></canvas></div></div>
+</div>
+<div class="tip" id="tip"></div>
+<h2 class="sec">Deeper analysis</h2>
+<p class="secsub">Patterns in productive time, and how well a model can predict it.</p>
 <div class="grid">
  <div class="card"><h2>When am I productive?</h2><p class="note">Share of logged hours spent on productive categories, by hour of day</p><div class="cv"><canvas id="c_hour"></canvas></div></div>
  <div class="card"><h2>Which weekdays?</h2><p class="note">Same measure by day of week (Mon–Sun)</p><div class="cv"><canvas id="c_dow"></canvas></div></div>
  <div class="card"><h2>Logging adherence vs. productive share</h2><p class="note">Weekly % of hours logged and % productive</p><div class="cv"><canvas id="c_week"></canvas></div></div>
 </div>
 <div class="grid">
- <div class="card" style="grid-column:1/-1"><h2>Every logged hour, 144 days</h2><p class="note">Rows are days, columns are hours 00–23. Grey = not logged.</p><div class="scroll"><canvas id="heat" width="480" height="576" style="width:100%;max-width:720px;image-rendering:pixelated"></canvas></div><div class="leg" id="leg"></div></div>
+ <div class="card" style="grid-column:1/-1"><h2>Every logged hour, 144 days</h2><p class="note">Rows are days, columns are hours 00–23. Grey = not logged.</p><div class="heatwrap"><div class="scroll"><canvas id="heat" width="480" height="576" style="width:100%;image-rendering:pixelated"></canvas></div><div class="leg vert" id="leg"></div></div></div>
 </div>
 <div class="grid">
  <div class="card"><h2>Model comparison</h2><p class="note">Next-hour "will this hour be productive?" · walk-forward CV · PR-AUC is the headline metric (only <span id="prev"></span>% positives)</p><div class="scroll"><table id="tbl"></table></div><p class="note" id="ci"></p></div>
@@ -61,6 +89,34 @@ const bar=(id,labels,data,lab,hi)=>new Chart(id,{type:"bar",data:{labels,dataset
 const argmax=a=>a.indexOf(Math.max(...a));
 bar("c_hour",[...Array(24).keys()].map(h=>String(h).padStart(2,"0")),R.by_hour,"productive %",i=>i==argmax(R.by_hour));
 bar("c_dow",["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],R.by_dow,"productive %",i=>i==argmax(R.by_dow));
+// ---- Where does the time go? (plain-language section)
+const G=R.heatmap.grid,fmt=n=>n.toLocaleString("en-US"),HRS=[...Array(24).keys()],hh=x=>String(x%24).padStart(2,"0")+":00";
+const total=R.cat_hours.reduce((a,b)=>a+b,0),share=v=>100*v/total;
+document.getElementById("pnote").textContent=`All ${fmt(total)} logged hours (${fmt(m.days*24-total)} unlogged hours left out).`;
+const lum=x=>{const n=parseInt(x.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+const order=C.map((_,i)=>i).sort((a,b)=>R.cat_hours[b]-R.cat_hours[a]);
+const pieLabels={id:"pieLabels",afterDatasetsDraw(ch){const x=ch.ctx;x.save();x.font="600 12px system-ui";x.textAlign="center";x.textBaseline="middle";
+ ch.getDatasetMeta(0).data.forEach((a,k)=>{const v=ch.data.datasets[0].data[k];if(share(v)<5)return;const p=a.tooltipPosition();
+ x.fillStyle=lum(ch.data.datasets[0].backgroundColor[k])>.6?"#1d1d1b":"#fff";x.fillText(Math.round(share(v))+"%",p.x,p.y)});x.restore()}};
+new Chart("c_pie",{type:"pie",data:{labels:order.map(i=>C[i]),datasets:[{data:order.map(i=>R.cat_hours[i]),backgroundColor:order.map(i=>COL[i]),borderColor:css("--card"),borderWidth:2}]},
+ options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>` ${fmt(x.raw)} h · ${share(x.raw).toFixed(1)}%`}}}},plugins:[pieLabels]});
+document.getElementById("pleg").innerHTML=order.map(i=>`<li><i style="background:${COL[i]}"></i><span>${C[i]}${m.prod_cats.includes(C[i])?" ★":""}</span><b>${fmt(R.cat_hours[i])} h</b><em>${share(R.cat_hours[i]).toFixed(1)}%</em></li>`).join("");
+// share of each category at each hour of the day, from every logged hour
+const mix=HRS.map(hr=>{const c=Array(C.length).fill(0);let n=0;G.forEach(r=>{if(r[hr]>=0){c[r[hr]]++;n++}});return c.map(v=>n?100*v/n:0)});
+const topc=mix.map(r=>argmax(r)),segs=[];
+topc.forEach((k,hr)=>{const s=segs[segs.length-1];if(s&&s.k==k)s.n++;else segs.push({k,start:hr,n:1})});
+document.getElementById("tl_seg").innerHTML=segs.map(s=>`<div style="grid-column:span ${s.n};border-color:${COL[s.k]}" title="${C[s.k]} ${hh(s.start)}–${hh(s.start+s.n)}"><b>${C[s.k]}</b><span>${hh(s.start)}–${hh(s.start+s.n)}</span></div>`).join("");
+const tl=document.getElementById("tl"),tip=document.getElementById("tip");
+tl.innerHTML=topc.map((k,hr)=>`<div class="tc" data-h="${hr}" style="background:${COL[k]}" role="img" aria-label="${hh(hr)}: ${C[k]} ${Math.round(mix[hr][k])}%"></div>`).join("");
+document.getElementById("tl_ax").innerHTML=HRS.map(hr=>`<span>${hr%3?"":String(hr).padStart(2,"0")}</span>`).join("");
+const showTip=e=>{const el=e.target.closest(".tc");if(!el)return;const hr=+el.dataset.h;
+ const rows=mix[hr].map((v,i)=>[v,i]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,4);
+ tip.innerHTML=`<b>${hh(hr)}–${hh(hr+1)}</b>`+rows.map(([v,i])=>`<div><i style="background:${COL[i]}"></i>${C[i]}<span>${Math.round(v)}%</span></div>`).join("");
+ tip.style.display="block";tip.style.left=Math.max(8,Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8))+"px";tip.style.top=(e.clientY+16)+"px"};
+tl.addEventListener("pointermove",showTip);tl.addEventListener("pointerdown",showTip);tl.addEventListener("pointerleave",()=>tip.style.display="none");
+new Chart("c_mix",{type:"bar",data:{labels:HRS.map(x=>String(x).padStart(2,"0")),datasets:C.map((name,i)=>({label:name,data:mix.map(r=>+r[i].toFixed(1)),backgroundColor:COL[i],borderColor:css("--card"),borderWidth:{top:1},categoryPercentage:.92,barPercentage:1}))},
+ options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{itemSort:(a,b)=>b.raw-a.raw,filter:x=>x.raw>=1,callbacks:{title:x=>hh(x[0].dataIndex)+"–"+hh(x[0].dataIndex+1),label:x=>` ${x.dataset.label}: ${Math.round(x.raw)}%`}}},
+ scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,max:100,ticks:{callback:v=>v+"%"}}}}});
 new Chart("c_week",{type:"line",data:{labels:R.weekly.logged_pct.map((_,i)=>"W"+(i+1)),datasets:[
  {label:"% hours logged",data:R.weekly.logged_pct,borderColor:css("--mute"),tension:.3,pointRadius:2},
  {label:"% productive",data:R.weekly.prod_pct,borderColor:css("--acc"),tension:.3,pointRadius:2}]},
@@ -70,7 +126,7 @@ new Chart("c_imp",{type:"bar",data:{labels:Object.keys(R.importance),datasets:[{
 // heatmap
 const h=document.getElementById("heat").getContext("2d");
 R.heatmap.grid.forEach((row,y)=>row.forEach((v,x)=>{h.fillStyle=v<0?css("--line"):COL[v];h.fillRect(x*20,y*4,20,4)}));
-document.getElementById("leg").innerHTML=C.map((c,i)=>`<span><i style="background:${COL[i]}"></i>${i} ${c}</span>`).join("");
+document.getElementById("leg").innerHTML=C.map((c,i)=>`<span><i style="background:${COL[i]}"></i>${i} ${c}</span>`).join("")+`<span><i style="background:${css("--line")}"></i>Not logged</span>`;
 // model table
 document.getElementById("tbl").innerHTML="<tr><th>Model</th><th>PR-AUC</th><th>ROC-AUC</th><th>Lift@10%</th><th>±fold</th></tr>"+
  R.models.map((r,i)=>`<tr class="${i==0?"win":""}"><td>${r.model}</td><td>${r.pr_auc}</td><td>${r.roc_auc}</td><td>${r.lift_top10}×</td><td>${r.pr_auc_fold_std}</td></tr>`).join("");
